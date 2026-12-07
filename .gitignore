@@ -1,0 +1,22 @@
+# Dependencies
+node_modules/
+**/node_modules/
+
+# Build files
+dist/
+**/dist/
+
+# Environment secrets
+.env
+.env.*
+!.env.example
+
+# Backup folder
+vite-server-backup/
+
+# Logs
+*.log
+
+# Editor
+.vscode/
+.idea/
