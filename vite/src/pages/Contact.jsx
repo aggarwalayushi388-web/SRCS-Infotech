@@ -1,4 +1,3 @@
-
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import {
@@ -20,6 +19,10 @@ const CENTRE_ADDRESS =
 const CENTRE_LOCATION =
   "SRCS Infotech, Shop No. 45, Near Market Committee Office, New Anaj Mandi, Rewari, Haryana 123401";
 
+const API_URL = (
+  import.meta.env.VITE_API_URL || "http://localhost:5000"
+).replace(/\/$/, "");
+
 const courses = [
   "Basic Computer Course",
   "MS Office & Excel",
@@ -39,6 +42,8 @@ function Contact() {
   });
 
   const [notice, setNotice] = useState("");
+  const [noticeType, setNoticeType] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   function handleChange(event) {
     const { name, value } = event.target;
@@ -49,30 +54,61 @@ function Contact() {
     }));
 
     setNotice("");
+    setNoticeType("");
   }
 
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault();
 
-    const subject = encodeURIComponent(
-      `Course Enquiry from ${formData.name}`
-    );
+    if (isSubmitting) return;
 
-    const body = encodeURIComponent(
-      `Name: ${formData.name}\n` +
-      `Phone: ${formData.phone}\n` +
-      `Course: ${formData.course}\n` +
-      `Message: ${formData.message}`
-    );
+    setIsSubmitting(true);
+    setNotice("");
+    setNoticeType("");
 
-    const mailtoLink =
-      `mailto:${OFFICIAL_EMAIL}?subject=${subject}&body=${body}`;
+    try {
+      const response = await fetch(`${API_URL}/api/enquiry`, {
+        method: "POST",
+        credentials: "include",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(formData),
+      });
 
-    window.location.href = mailtoLink;
+      const data = await response.json().catch(() => ({}));
 
-    setNotice(
-      "Your email app should open now. Please review the message and send it there."
-    );
+      if (!response.ok || !data.success) {
+        throw new Error(
+          data.message || "Unable to send your enquiry. Please try again."
+        );
+      }
+
+      setNotice(
+        data.message ||
+          "Your enquiry has been sent successfully!"
+      );
+
+      setNoticeType("success");
+
+      setFormData({
+        name: "",
+        phone: "",
+        course: "",
+        message: "",
+      });
+    } catch (error) {
+      console.error("Enquiry submission error:", error);
+
+      setNotice(
+        error.message ||
+          "Something went wrong. Please try again later."
+      );
+
+      setNoticeType("error");
+    } finally {
+      setIsSubmitting(false);
+    }
   }
 
   const mapUrl =
@@ -222,7 +258,7 @@ function Contact() {
               <h2>How Can We Help You?</h2>
 
               <p>
-                Fill in the details below and prepare your course enquiry.
+                Fill in the details below and send your course enquiry.
               </p>
             </div>
 
@@ -240,6 +276,9 @@ function Contact() {
                   placeholder="Enter your name"
                   value={formData.name}
                   onChange={handleChange}
+                  minLength={2}
+                  maxLength={80}
+                  autoComplete="name"
                   required
                 />
               </div>
@@ -258,6 +297,7 @@ function Contact() {
                   onChange={handleChange}
                   pattern="[0-9+\-\s()]{7,20}"
                   title="Please enter a valid phone number."
+                  autoComplete="tel"
                   required
                 />
               </div>
@@ -296,6 +336,8 @@ function Contact() {
                   placeholder="Tell us what you would like to know..."
                   value={formData.message}
                   onChange={handleChange}
+                  minLength={5}
+                  maxLength={2000}
                   required
                 />
               </div>
@@ -303,23 +345,28 @@ function Contact() {
               <button
                 type="submit"
                 className="srcs-contact-submit"
+                disabled={isSubmitting}
               >
-                Prepare Enquiry
+                {isSubmitting
+                  ? "Sending Enquiry..."
+                  : "Send Enquiry"}
+
                 <Send size={17} />
               </button>
 
               {notice && (
                 <p
-                  className="srcs-contact-notice"
+                  className={`srcs-contact-notice ${noticeType}`}
                   role="status"
+                  aria-live="polite"
                 >
                   {notice}
                 </p>
               )}
 
               <p className="srcs-contact-form-footnote">
-                Your email application will open with the enquiry
-                details. You will need to send the email yourself.
+                Your enquiry will be sent securely to SRCS Infotech.
+                Our team will contact you soon.
               </p>
 
             </form>

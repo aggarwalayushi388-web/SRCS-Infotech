@@ -22,13 +22,41 @@ import AdminLogin from "./admin/AdminLogin";
 import AdminLayout from "./admin/AdminLayout";
 import Dashboard from "./admin/Dashboard";
 import ManageCourses from "./admin/ManageCourses";
-
 import ManageGallery from "./admin/ManageGallery";
 import ManageTestimonials from "./admin/ManageTestimonials";
-
 import AdminSettings from "./admin/AdminSettings";
 
 import "./App.css";
+
+// =====================================
+// FLOATING WHATSAPP BUTTON
+// =====================================
+
+function FloatingWhatsApp() {
+  const phoneNumber = "919541641631";
+
+  const message =
+    "Hello SRCS Infotech, I want to know more about your courses.";
+
+  const whatsappLink = `https://wa.me/${phoneNumber}?text=${encodeURIComponent(message)}`;
+
+  return (
+    <a
+      href={whatsappLink}
+      className="srcs-whatsapp-float"
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label="Chat with SRCS Infotech on WhatsApp"
+      title="Chat with us on WhatsApp"
+    >
+      <img
+        src="https://cdn.simpleicons.org/whatsapp/FFFFFF"
+        alt="WhatsApp"
+        className="srcs-whatsapp-icon"
+      />
+    </a>
+  );
+}
 
 // =====================================
 // PUBLIC WEBSITE LAYOUT
@@ -76,6 +104,9 @@ function PublicLayout() {
       </div>
 
       <Footer />
+
+      {/* FLOATING WHATSAPP BUTTON */}
+      <FloatingWhatsApp />
     </div>
   );
 }
@@ -88,7 +119,6 @@ function App() {
   return (
     <BrowserRouter>
       <Routes>
-
         {/* PUBLIC WEBSITE */}
         <Route path="/*" element={<PublicLayout />} />
 
@@ -108,9 +138,6 @@ function App() {
             path="courses"
             element={<ManageCourses />}
           />
-
-        
-
 
           {/* MANAGE GALLERY */}
           <Route
@@ -132,7 +159,6 @@ function App() {
         </Route>
 
         {/* OLD ADMIN URL REDIRECTS */}
-
         <Route
           path="/admin/courses"
           element={
@@ -193,7 +219,6 @@ function App() {
             </div>
           }
         />
-
       </Routes>
     </BrowserRouter>
   );

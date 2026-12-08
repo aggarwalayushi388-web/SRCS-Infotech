@@ -48767,3 +48767,86 @@ button.hartron-popup-contact {
   color: #b42318;
 }
 
+/* =====================================
+   FLOATING WHATSAPP BUTTON
+===================================== */
+
+.srcs-whatsapp-float {
+  position: fixed;
+  right: 25px;
+  bottom: 25px;
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
+  background: #25D366;
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  z-index: 9999;
+  box-shadow: 0 5px 18px rgba(0, 0, 0, 0.22);
+  transition: transform 0.25s ease, background 0.25s ease;
+}
+
+.srcs-whatsapp-float:hover {
+  background: #1ebe5d;
+  color: #ffffff;
+  transform: scale(1.08);
+}
+
+@media (max-width: 600px) {
+  .srcs-whatsapp-float {
+    width: 52px;
+    height: 52px;
+    right: 17px;
+    bottom: 18px;
+  }
+}
+
+/* =====================================
+   FLOATING WHATSAPP BUTTON
+===================================== */
+
+.srcs-whatsapp-float {
+  position: fixed;
+  right: 25px;
+  bottom: 25px;
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  background: #25D366;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  z-index: 9999;
+  box-shadow: 0 5px 18px rgba(0, 0, 0, 0.22);
+  transition: transform 0.25s ease, background 0.25s ease;
+}
+
+.srcs-whatsapp-icon {
+  width: 34px;
+  height: 34px;
+  display: block;
+}
+
+.srcs-whatsapp-float:hover {
+  background: #1ebe5d;
+  transform: scale(1.08);
+}
+
+@media (max-width: 600px) {
+  .srcs-whatsapp-float {
+    width: 54px;
+    height: 54px;
+    right: 17px;
+    bottom: 18px;
+  }
+
+  .srcs-whatsapp-icon {
+    width: 30px;
+    height: 30px;
+  }
+}
+

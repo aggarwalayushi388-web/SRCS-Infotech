@@ -1,4 +1,3 @@
-
 require("dotenv").config();
 
 const express = require("express");
@@ -17,6 +16,7 @@ const authRoutes = require("./routes/authRoutes");
 const courseRoutes = require("./routes/courses");
 const galleryRoutes = require("./routes/galleryRoutes");
 const testimonialRoutes = require("./routes/testimonialRoutes");
+const enquiryRoutes = require("./routes/enquiry");
 
 const app = express();
 
@@ -99,14 +99,12 @@ app.use(cookieParser());
 const csrfProtection = (req, res, next) => {
   const safeMethods = ["GET", "HEAD", "OPTIONS"];
 
-  // Read-only requests do not need this check.
   if (safeMethods.includes(req.method)) {
     return next();
   }
 
   let requestOrigin = req.get("Origin");
 
-  // Use Referer as a fallback when Origin is unavailable.
   if (!requestOrigin) {
     const referer = req.get("Referer");
 
@@ -122,7 +120,6 @@ const csrfProtection = (req, res, next) => {
     }
   }
 
-  // Reject requests without a verifiable browser origin.
   if (!requestOrigin || !allowedOrigins.includes(requestOrigin)) {
     return res.status(403).json({
       success: false,
@@ -163,6 +160,8 @@ app.use("/api/courses", courseRoutes);
 app.use("/api/gallery", galleryRoutes);
 
 app.use("/api/testimonials", testimonialRoutes);
+
+app.use("/api/enquiry", enquiryRoutes);
 
 // =====================================
 // 404 HANDLER
