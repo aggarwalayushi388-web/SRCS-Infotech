@@ -17,6 +17,7 @@ const authRoutes = require("./routes/authRoutes");
 const courseRoutes = require("./routes/courses");
 const galleryRoutes = require("./routes/galleryRoutes");
 const testimonialRoutes = require("./routes/testimonialRoutes");
+const enquiryRoutes = require("./routes/enquiry");
 
 const app = express();
 
@@ -160,6 +161,8 @@ app.use("/api/courses", courseRoutes);
 app.use("/api/gallery", galleryRoutes);
 
 app.use("/api/testimonials", testimonialRoutes);
+
+app.use("/api/enquiries", enquiryRoutes);
 
 // =====================================
 // 404 HANDLER
