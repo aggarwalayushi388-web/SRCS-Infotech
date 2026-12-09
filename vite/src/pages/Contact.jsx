@@ -1,3 +1,4 @@
+
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import {
@@ -11,7 +12,7 @@ import {
   Mail,
 } from "lucide-react";
 
-const OFFICIAL_EMAIL = "srcsinfotech@gmail.com";
+const OFFICIAL_EMAIL = "srcsinfotech2005@gmail.com";
 
 const CENTRE_ADDRESS =
   "Shop No. 45, Near Market Committee Office, New Anaj Mandi, Rewari, Haryana 123401";
@@ -36,6 +37,7 @@ const courses = [
 function Contact() {
   const [formData, setFormData] = useState({
     name: "",
+    email: "",
     phone: "",
     course: "",
     message: "",
@@ -67,7 +69,7 @@ function Contact() {
     setNoticeType("");
 
     try {
-      const response = await fetch(`${API_URL}/api/enquiry`, {
+      const response = await fetch(`${API_URL}/api/enquiries`, {
         method: "POST",
         credentials: "include",
         headers: {
@@ -78,21 +80,22 @@ function Contact() {
 
       const data = await response.json().catch(() => ({}));
 
-      if (!response.ok || !data.success) {
+      if (!response.ok || !data.success || !data.saved) {
         throw new Error(
-          data.message || "Unable to send your enquiry. Please try again."
+          data.message ||
+            "Unable to submit your enquiry. Please try again."
         );
       }
 
       setNotice(
-        data.message ||
-          "Your enquiry has been sent successfully!"
+        "Your enquiry has been submitted successfully! Our team will contact you soon."
       );
 
       setNoticeType("success");
 
       setFormData({
         name: "",
+        email: "",
         phone: "",
         course: "",
         message: "",
@@ -264,6 +267,7 @@ function Contact() {
 
             <form onSubmit={handleSubmit}>
 
+              {/* NAME */}
               <div className="srcs-contact-field">
                 <label htmlFor="contact-name">
                   Full Name
@@ -283,6 +287,26 @@ function Contact() {
                 />
               </div>
 
+              {/* EMAIL */}
+              <div className="srcs-contact-field">
+                <label htmlFor="contact-email">
+                  Email Address
+                </label>
+
+                <input
+                  id="contact-email"
+                  type="email"
+                  name="email"
+                  placeholder="Enter your email address"
+                  value={formData.email}
+                  onChange={handleChange}
+                  maxLength={254}
+                  autoComplete="email"
+                  required
+                />
+              </div>
+
+              {/* PHONE */}
               <div className="srcs-contact-field">
                 <label htmlFor="contact-phone">
                   Phone Number
@@ -302,6 +326,7 @@ function Contact() {
                 />
               </div>
 
+              {/* COURSE */}
               <div className="srcs-contact-field">
                 <label htmlFor="contact-course">
                   Interested Course
@@ -324,6 +349,7 @@ function Contact() {
                 </select>
               </div>
 
+              {/* MESSAGE */}
               <div className="srcs-contact-field">
                 <label htmlFor="contact-message">
                   Your Message
@@ -342,6 +368,7 @@ function Contact() {
                 />
               </div>
 
+              {/* SUBMIT */}
               <button
                 type="submit"
                 className="srcs-contact-submit"
@@ -354,6 +381,7 @@ function Contact() {
                 <Send size={17} />
               </button>
 
+              {/* RESPONSE MESSAGE */}
               {notice && (
                 <p
                   className={`srcs-contact-notice ${noticeType}`}
@@ -365,7 +393,7 @@ function Contact() {
               )}
 
               <p className="srcs-contact-form-footnote">
-                Your enquiry will be sent securely to SRCS Infotech.
+                Your enquiry will be securely saved for SRCS Infotech.
                 Our team will contact you soon.
               </p>
 

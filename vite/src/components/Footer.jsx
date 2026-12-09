@@ -72,7 +72,7 @@ function Footer() {
             <div className="srcs-footer-contact-item">
               <Mail size={19} />
               <a href="mailto:srcsrewari@gmail.com">
-                srcsinfotech@gmail.com
+                srcsinfotech2005@gmail.com
               </a>
             </div>
 

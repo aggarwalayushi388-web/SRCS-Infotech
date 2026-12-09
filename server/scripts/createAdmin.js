@@ -18,27 +18,32 @@ const createAdmin = async () => {
     await connectDB();
 
     const email = ADMIN_EMAIL.trim().toLowerCase();
-
-    const existingAdmin = await Admin.findOne({ email });
-
-    if (existingAdmin) {
-      console.log("Admin already exists. No changes made.");
-      return;
-    }
-
     const hashedPassword = await bcrypt.hash(ADMIN_PASSWORD, 12);
 
-    await Admin.create({
-      name: ADMIN_NAME.trim(),
-      email,
-      password: hashedPassword,
-      role: "admin",
-      active: true,
-    });
+    const admin = await Admin.findOne({ email });
 
-    console.log("Initial admin created successfully.");
+    if (admin) {
+      admin.name = ADMIN_NAME.trim();
+      admin.password = hashedPassword;
+      admin.role = "admin";
+      admin.active = true;
+
+      await admin.save();
+
+      console.log("Admin credentials updated successfully.");
+    } else {
+      await Admin.create({
+        name: ADMIN_NAME.trim(),
+        email,
+        password: hashedPassword,
+        role: "admin",
+        active: true,
+      });
+
+      console.log("Initial admin created successfully.");
+    }
   } catch (error) {
-    console.error("Admin creation failed:", error.message);
+    console.error("Admin setup failed:", error.message);
     process.exitCode = 1;
   } finally {
     await mongoose.disconnect();

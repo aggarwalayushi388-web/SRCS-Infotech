@@ -16,10 +16,12 @@ import {
   LogOut,
   Images,
   MessageSquareQuote,
+  ClipboardList,
 } from "lucide-react";
 
-const API_URL =
-  import.meta.env.VITE_API_URL || "http://localhost:5000";
+const API_URL = (
+  import.meta.env.VITE_API_URL || "http://localhost:5000"
+).replace(/\/$/, "");
 
 function AdminLayout() {
   const navigate = useNavigate();
@@ -48,8 +50,8 @@ function AdminLayout() {
         if (isMounted) {
           setAdminName(
             data.admin?.name ||
-            sessionStorage.getItem("srcs_admin_name") ||
-            "Administrator"
+              sessionStorage.getItem("srcs_admin_name") ||
+              "Administrator"
           );
 
           setIsAuthenticated(true);
@@ -102,6 +104,7 @@ function AdminLayout() {
     }
   };
 
+  // Admin sidebar navigation
   const navItems = [
     {
       path: "/admin/dashboard",
@@ -113,6 +116,11 @@ function AdminLayout() {
       path: "/admin/dashboard/courses",
       label: "Courses",
       icon: BookOpen,
+    },
+    {
+      path: "/admin/dashboard/enquiries",
+      label: "Student Enquiries",
+      icon: ClipboardList,
     },
     {
       path: "/admin/dashboard/gallery",
@@ -142,10 +150,8 @@ function AdminLayout() {
 
   return (
     <div className="admin-layout">
-
       {/* SIDEBAR */}
       <aside className="admin-sidebar">
-
         {/* BRAND */}
         <Link to="/" className="admin-sidebar-brand">
           <GraduationCap size={30} />
@@ -181,7 +187,6 @@ function AdminLayout() {
 
         {/* SIDEBAR BOTTOM */}
         <div className="admin-sidebar-bottom">
-
           <Link to="/" className="admin-nav-link">
             <Globe size={19} />
             <span>View Website</span>
@@ -195,18 +200,17 @@ function AdminLayout() {
             disabled={isLoggingOut}
           >
             <LogOut size={19} />
-            <span>{isLoggingOut ? "Logging out..." : "Logout"}</span>
+            <span>
+              {isLoggingOut ? "Logging out..." : "Logout"}
+            </span>
           </button>
-
         </div>
       </aside>
 
       {/* MAIN CONTENT */}
       <div className="admin-main">
-
         {/* TOPBAR */}
         <header className="admin-topbar">
-
           <div className="admin-topbar-heading">
             <span className="admin-topbar-label">
               WORKSPACE
@@ -217,7 +221,6 @@ function AdminLayout() {
 
           {/* ADMIN PROFILE */}
           <div className="admin-profile">
-
             <div className="admin-profile-avatar">
               {adminName.charAt(0).toUpperCase()}
             </div>
@@ -226,16 +229,13 @@ function AdminLayout() {
               <strong>{adminName}</strong>
               <span>Website Manager</span>
             </div>
-
           </div>
-
         </header>
 
         {/* PAGE CONTENT */}
         <main className="admin-content">
           <Outlet />
         </main>
-
       </div>
     </div>
   );
