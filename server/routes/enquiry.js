@@ -30,6 +30,59 @@ const enquiryLimiter = rateLimit({
 });
 
 // =====================================
+// GOOGLE SHEETS INTEGRATION
+// =====================================
+
+const saveToGoogleSheet = async (enquiry) => {
+  const { GOOGLE_SCRIPT_URL, GOOGLE_SHEET_SECRET } = process.env;
+
+  if (!GOOGLE_SCRIPT_URL || !GOOGLE_SHEET_SECRET) {
+    console.error("Google Sheets configuration is incomplete.");
+    return false;
+  }
+
+  try {
+    const response = await fetch(GOOGLE_SCRIPT_URL, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        token: GOOGLE_SHEET_SECRET,
+        id: enquiry._id.toString(),
+        name: enquiry.name,
+        email: enquiry.email,
+        phone: enquiry.phone,
+        course: enquiry.course,
+        message: enquiry.message,
+      }),
+      signal: AbortSignal.timeout(15000),
+    });
+
+    const responseText = await response.text();
+
+    let result;
+
+    try {
+      result = JSON.parse(responseText);
+    } catch {
+      throw new Error("Google Sheets returned an invalid response.");
+    }
+
+    if (!response.ok || !result.success) {
+      throw new Error(result.message || "Google Sheets save failed.");
+    }
+
+    console.log("Enquiry successfully saved to Google Sheets.");
+    return true;
+
+  } catch (error) {
+    console.error("Google Sheets error:", error.message);
+    return false;
+  }
+};
+
+// =====================================
 // GET ENQUIRIES (ADMIN ONLY)
 // SEARCH + COURSE FILTER + PAGINATION
 // =====================================
@@ -70,7 +123,6 @@ router.get("/", authMiddleware, async (req, res) => {
 
     const filter = {};
 
-    // SEARCH BY NAME, EMAIL OR PHONE
     if (search) {
       const escapedSearch = search.replace(
         /[.*+?^${}()|[\]\\]/g,
@@ -84,7 +136,6 @@ router.get("/", authMiddleware, async (req, res) => {
       ];
     }
 
-    // EXACT COURSE FILTER
     if (course) {
       if (!courses.includes(course)) {
         return res.status(400).json({
@@ -93,11 +144,9 @@ router.get("/", authMiddleware, async (req, res) => {
         });
       }
 
-      // Only selected course enquiries will be returned.
       filter.course = course;
     }
 
-    // DATE FILTER
     if (startDate || endDate) {
       const dateFilter = {};
 
@@ -141,10 +190,8 @@ router.get("/", authMiddleware, async (req, res) => {
       filter.createdAt = dateFilter;
     }
 
-    // COUNT FILTERED ENQUIRIES
     const total = await Enquiry.countDocuments(filter);
 
-    // FETCH FILTERED ENQUIRIES
     const enquiries = await Enquiry.find(filter)
       .sort({ createdAt: -1 })
       .skip((page - 1) * limit)
@@ -283,7 +330,7 @@ router.post("/", enquiryLimiter, async (req, res) => {
       });
     }
 
-    // SAVE ENQUIRY IN DATABASE
+    // SAVE ENQUIRY IN MONGODB
     const enquiry = await Enquiry.create({
       name: cleanName,
       email: cleanEmail,
@@ -291,6 +338,10 @@ router.post("/", enquiryLimiter, async (req, res) => {
       course: cleanCourse,
       message: cleanMessage,
     });
+
+    // SAVE ENQUIRY IN GOOGLE SHEETS
+    // Failure here will NOT affect MongoDB.
+    const sheetSaved = await saveToGoogleSheet(enquiry);
 
     // EMAIL CONFIGURATION
     const {
@@ -301,43 +352,34 @@ router.post("/", enquiryLimiter, async (req, res) => {
       ENQUIRY_RECEIVER_EMAIL,
     } = process.env;
 
+    let emailSent = false;
+
     if (
-      !SMTP_HOST ||
-      !SMTP_PORT ||
-      !SMTP_USER ||
-      !SMTP_PASS ||
-      !ENQUIRY_RECEIVER_EMAIL
+      SMTP_HOST &&
+      SMTP_PORT &&
+      SMTP_USER &&
+      SMTP_PASS &&
+      ENQUIRY_RECEIVER_EMAIL
     ) {
-      console.error("Email configuration is incomplete.");
+      try {
+        const port = Number(SMTP_PORT);
 
-      return res.status(202).json({
-        success: true,
-        saved: true,
-        emailSent: false,
-        message:
-          "Enquiry saved. Email notification is temporarily unavailable.",
-      });
-    }
+        const transporter = nodemailer.createTransport({
+          host: SMTP_HOST,
+          port,
+          secure: port === 465,
+          auth: {
+            user: SMTP_USER,
+            pass: SMTP_PASS.replace(/\s/g, ""),
+          },
+        });
 
-    const port = Number(SMTP_PORT);
-
-    const transporter = nodemailer.createTransport({
-      host: SMTP_HOST,
-      port,
-      secure: port === 465,
-      auth: {
-        user: SMTP_USER,
-        pass: SMTP_PASS.replace(/\s/g, ""),
-      },
-    });
-
-    // SEND EMAIL NOTIFICATION
-    await transporter.sendMail({
-      from: `"SRCS Infotech Website" <${SMTP_USER}>`,
-      to: ENQUIRY_RECEIVER_EMAIL,
-      replyTo: cleanEmail,
-      subject: `New Course Enquiry - ${cleanName}`,
-      text: `
+        await transporter.sendMail({
+          from: `"SRCS Infotech Website" <${SMTP_USER}>`,
+          to: ENQUIRY_RECEIVER_EMAIL,
+          replyTo: cleanEmail,
+          subject: `New Course Enquiry - ${cleanName}`,
+          text: `
 New Website Enquiry
 
 Name: ${cleanName}
@@ -345,13 +387,23 @@ Email: ${cleanEmail}
 Phone: ${cleanPhone}
 Course: ${cleanCourse}
 Message: ${cleanMessage || "No message provided"}
-      `,
-    });
+          `,
+        });
+
+        emailSent = true;
+
+      } catch (emailError) {
+        console.error("Email sending error:", emailError.message);
+      }
+    } else {
+      console.error("Email configuration is incomplete.");
+    }
 
     return res.status(201).json({
       success: true,
       saved: true,
-      emailSent: true,
+      emailSent,
+      sheetSaved,
       message: "Your enquiry has been submitted successfully!",
     });
 
