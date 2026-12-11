@@ -23,6 +23,7 @@ import AdminLayout from "./admin/AdminLayout";
 import Dashboard from "./admin/Dashboard";
 import ManageCourses from "./admin/ManageCourses";
 import ManageEnquiries from "./admin/ManageEnquiries";
+import ManagePdfEnquiries from "./admin/ManagePdfEnquiries";
 import ManageGallery from "./admin/ManageGallery";
 import ManageTestimonials from "./admin/ManageTestimonials";
 import AdminSettings from "./admin/AdminSettings";
@@ -144,6 +145,12 @@ function App() {
           <Route
             path="enquiries"
             element={<ManageEnquiries />}
+          />
+
+          {/* PDF ENQUIRIES */}
+          <Route
+            path="pdf-enquiries"
+            element={<ManagePdfEnquiries />}
           />
 
           {/* MANAGE GALLERY */}

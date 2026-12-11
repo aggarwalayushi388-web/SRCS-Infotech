@@ -1,4 +1,3 @@
-
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 
@@ -697,15 +696,19 @@ function Technoglobe() {
         courseId: selectedCourse.id,
         duration: selectedCourse.duration,
         enquiryType: type,
-        institute: "Technoglobe",
+        institute: "TechnoGlobe",
       }),
     });
 
-    if (!response.ok) {
-      throw new Error("Unable to submit enquiry.");
+    const data = await response.json();
+
+    if (!response.ok || !data.success) {
+      throw new Error(
+        data.message || "Unable to submit enquiry."
+      );
     }
 
-    return response.json();
+    return data;
   };
 
   // =====================================

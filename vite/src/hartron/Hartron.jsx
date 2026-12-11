@@ -465,19 +465,29 @@ export default function Hartron() {
           name: formData.name.trim(),
           mobile: formData.mobile.trim(),
           email: formData.email.trim(),
+
           course: selectedCourse.title,
           courseId: selectedCourse.id,
           duration: selectedCourse.duration,
+
+          // Institute identification
+          institute: "Hartron Skill Centre",
+
+          // contact or pdf
           enquiryType: type,
         }),
       }
     );
 
+    const result = await response.json().catch(() => ({}));
+
     if (!response.ok) {
-      throw new Error("Unable to submit enquiry.");
+      throw new Error(
+        result.message || "Unable to submit enquiry."
+      );
     }
 
-    return response.json();
+    return result;
   };
 
   // =====================================
@@ -500,9 +510,12 @@ export default function Hartron() {
       setFormMessage(
         "Your enquiry has been submitted successfully. The centre will contact you."
       );
-    } catch {
+    } catch (error) {
+      console.error("Hartron contact enquiry error:", error);
+
       setFormMessage(
-        "Enquiry could not be submitted. Please try again later."
+        error.message ||
+          "Enquiry could not be submitted. Please try again later."
       );
     } finally {
       setIsSubmitting(false);
@@ -547,9 +560,12 @@ export default function Hartron() {
       setFormMessage(
         "Your enquiry has been submitted and PDF download has been requested."
       );
-    } catch {
+    } catch (error) {
+      console.error("Hartron PDF enquiry error:", error);
+
       setFormMessage(
-        "Enquiry could not be submitted. Please try again later."
+        error.message ||
+          "Enquiry could not be submitted. Please try again later."
       );
     } finally {
       setIsSubmitting(false);

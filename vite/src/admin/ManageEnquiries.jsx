@@ -72,7 +72,7 @@ const ManageEnquiries = () => {
   }, [searchInput]);
 
   // =====================================
-  // FETCH ENQUIRIES
+  // FETCH CONTACT ENQUIRIES
   // =====================================
 
   const fetchEnquiries = useCallback(async () => {
@@ -86,6 +86,9 @@ const ManageEnquiries = () => {
         page: "1",
         limit: String(FETCH_LIMIT),
       });
+
+      // Only normal contact enquiries
+      params.set("enquiryType", "contact");
 
       if (search) {
         params.set("search", search);
@@ -112,17 +115,26 @@ const ManageEnquiries = () => {
         : [];
 
       // =====================================
-      // FRONTEND EXACT COURSE FILTER
+      // FRONTEND EXACT TYPE AND COURSE FILTER
       // =====================================
 
+      // Include old enquiries without enquiryType
+      // and normal contact enquiries.
+      // Exclude PDF enquiries.
+      const contactEnquiries = receivedEnquiries.filter(
+        (enquiry) =>
+          !enquiry.enquiryType ||
+          enquiry.enquiryType === "contact"
+      );
+
       const filteredEnquiries = courseFilter
-        ? receivedEnquiries.filter((enquiry) => {
+        ? contactEnquiries.filter((enquiry) => {
             return (
               typeof enquiry.course === "string" &&
               enquiry.course.trim() === courseFilter
             );
           })
-        : receivedEnquiries;
+        : contactEnquiries;
 
       console.log(
         "Returned Courses:",

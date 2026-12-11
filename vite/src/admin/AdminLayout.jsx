@@ -17,6 +17,7 @@ import {
   Images,
   MessageSquareQuote,
   ClipboardList,
+  FileText,
 } from "lucide-react";
 
 const API_URL = (
@@ -121,6 +122,11 @@ function AdminLayout() {
       path: "/admin/dashboard/enquiries",
       label: "Student Enquiries",
       icon: ClipboardList,
+    },
+    {
+      path: "/admin/dashboard/pdf-enquiries",
+      label: "PDF Enquiries",
+      icon: FileText,
     },
     {
       path: "/admin/dashboard/gallery",

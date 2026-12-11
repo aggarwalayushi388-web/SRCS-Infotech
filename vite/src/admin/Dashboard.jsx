@@ -12,6 +12,7 @@ import {
   Laptop,
   Layers3,
   ChevronRight,
+  FileText,
 } from "lucide-react";
 
 import { Link } from "react-router-dom";
@@ -64,6 +65,12 @@ const managementItems = [
     description: "Manage student reviews and feedback.",
     icon: MessageSquareQuote,
     path: "/admin/dashboard/testimonials",
+  },
+  {
+    title: "PDF Enquiries",
+    description: "View and manage student PDF download requests.",
+    icon: FileText,
+    path: "/admin/dashboard/pdf-enquiries",
   },
 ];
 

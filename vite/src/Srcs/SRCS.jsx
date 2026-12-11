@@ -30,12 +30,6 @@ const API_URL = (
 ).replace(/\/$/, "");
 
 // =====================================
-// TEMPORARY FRONTEND STORAGE
-// =====================================
-
-const STORAGE_KEY = "srcs_enquiries";
-
-// =====================================
 // ORIGINAL COURSES
 // KEEP EXISTING COURSES
 // =====================================
@@ -163,17 +157,11 @@ const facilities = [
 const getCourseIcon = (name = "") => {
   const value = name.toLowerCase();
 
-  if (
-    value.includes("analytics") ||
-    value.includes("data")
-  ) {
+  if (value.includes("analytics") || value.includes("data")) {
     return BarChart3;
   }
 
-  if (
-    value.includes("tally") ||
-    value.includes("account")
-  ) {
+  if (value.includes("tally") || value.includes("account")) {
     return Calculator;
   }
 
@@ -193,11 +181,7 @@ const getCourseIcon = (name = "") => {
 // =====================================
 
 const formatCourseFees = (fee) => {
-  if (
-    fee === null ||
-    fee === undefined ||
-    fee === ""
-  ) {
+  if (fee === null || fee === undefined || fee === "") {
     return "Contact";
   }
 
@@ -245,10 +229,8 @@ const mapDatabaseCourse = (course) => {
   );
 
   return {
-    // Keep original presentation details where available.
     ...(existingCourse || {}),
 
-    // Database controls course identity and information.
     id: course._id || existingCourse?.id || name,
 
     title: name,
@@ -269,7 +251,6 @@ const mapDatabaseCourse = (course) => {
       existingCourse?.duration ||
       "Not specified",
 
-    // Database fees take priority over frontend defaults.
     fees: formatCourseFees(course.fees),
 
     level:
@@ -277,8 +258,6 @@ const mapDatabaseCourse = (course) => {
       existingCourse?.level ||
       "Beginner to Advanced",
 
-    // Use database PDF when available.
-    // Otherwise retain the original PDF for existing courses.
     pdf:
       course.pdfData ||
       existingCourse?.pdf ||
@@ -286,7 +265,6 @@ const mapDatabaseCourse = (course) => {
 
     pdfName: course.pdfName || "",
 
-    // Database skills take priority over original topics.
     topics: getCourseTopics(
       course.skills,
       existingCourse?.topics || []
@@ -351,7 +329,6 @@ function SRCS() {
             ? data.courses
             : [];
 
-        // Only active SRCS courses are displayed.
         const srcsCourses = databaseCourses
           .filter(
             (course) =>
@@ -362,8 +339,6 @@ function SRCS() {
           )
           .map(mapDatabaseCourse);
 
-        // Do not merge the entire default list here.
-        // This ensures deleted/inactive courses do not reappear.
         if (isMounted) {
           setCourses(srcsCourses);
         }
@@ -375,7 +350,6 @@ function SRCS() {
             "Unable to connect to the server. Showing saved courses."
           );
 
-          // Fallback only when API is unavailable.
           setCourses(defaultCourses);
         }
       } finally {
@@ -397,9 +371,7 @@ function SRCS() {
   // =====================================
 
   const requiresPdfEnquiry = (course) => {
-    const duration = String(
-      course.duration || ""
-    )
+    const duration = String(course.duration || "")
       .trim()
       .toLowerCase();
 
@@ -529,43 +501,46 @@ function SRCS() {
   };
 
   // =====================================
-  // SAVE ENQUIRY TEMPORARILY
+  // SEND ENQUIRY TO BACKEND
   // =====================================
 
-  const saveEnquiry = (type) => {
-    const newEnquiry = {
-      id: Date.now(),
-      name: enquiry.name.trim(),
-      mobile: enquiry.mobile.trim(),
-      email: enquiry.email.trim(),
-      course: selectedCourse.title,
-      courseId: selectedCourse.id,
-      duration: selectedCourse.duration,
-      enquiryType: type,
-      institute: "SRCS Infotech",
-      createdAt: new Date().toISOString(),
-    };
-
-    const existingEnquiries = JSON.parse(
-      localStorage.getItem(STORAGE_KEY) || "[]"
+  const sendEnquiry = async (type) => {
+    const response = await fetch(
+      `${API_URL}/api/enquiries`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          name: enquiry.name.trim(),
+          phone: enquiry.mobile.trim(),
+          email: enquiry.email.trim(),
+          course: selectedCourse.title,
+          courseId: selectedCourse.id,
+          duration: selectedCourse.duration,
+          enquiryType: type,
+          institute: "SRCS Infotech",
+        }),
+      }
     );
 
-    localStorage.setItem(
-      STORAGE_KEY,
-      JSON.stringify([
-        ...existingEnquiries,
-        newEnquiry,
-      ])
-    );
+    const data = await response.json();
 
-    return newEnquiry;
+    if (!response.ok || !data.success) {
+      throw new Error(
+        data.message || "Unable to submit your enquiry."
+      );
+    }
+
+    return data;
   };
 
   // =====================================
   // PDF ENQUIRY SUBMIT
   // =====================================
 
-  const handlePdfSubmit = (event) => {
+  const handlePdfSubmit = async (event) => {
     event.preventDefault();
 
     if (isSubmitting || !selectedCourse) return;
@@ -575,13 +550,12 @@ function SRCS() {
     setFormMessage("");
 
     try {
-      saveEnquiry("pdf");
+      await sendEnquiry("pdf");
 
       if (!selectedCourse.pdf) {
         setFormMessage(
-          "Your enquiry has been saved, but the PDF is not assigned yet."
+          "Your enquiry has been submitted, but the PDF is not assigned yet."
         );
-
         return;
       }
 
@@ -600,13 +574,14 @@ function SRCS() {
       document.body.removeChild(link);
 
       setFormMessage(
-        "Your enquiry has been saved. Your PDF download has been requested."
+        "Your enquiry has been submitted successfully. Your PDF download has been requested."
       );
     } catch (error) {
-      console.error("Enquiry save error:", error);
+      console.error("PDF enquiry error:", error);
 
       setFormMessage(
-        "Unable to save your enquiry. Please try again."
+        error.message ||
+          "Unable to submit your enquiry. Please try again."
       );
     } finally {
       setIsSubmitting(false);
@@ -617,7 +592,7 @@ function SRCS() {
   // CONTACT CENTRE FORM SUBMIT
   // =====================================
 
-  const handleContactSubmit = (event) => {
+  const handleContactSubmit = async (event) => {
     event.preventDefault();
 
     if (isSubmitting || !selectedCourse) return;
@@ -627,19 +602,17 @@ function SRCS() {
     setFormMessage("");
 
     try {
-      saveEnquiry("contact");
+      await sendEnquiry("contact");
 
       setFormMessage(
-        "Your request has been saved successfully. The centre will contact you."
+        "Your request has been submitted successfully. The centre will contact you."
       );
     } catch (error) {
-      console.error(
-        "Contact enquiry save error:",
-        error
-      );
+      console.error("Contact enquiry error:", error);
 
       setFormMessage(
-        "Your request could not be saved. Please try again."
+        error.message ||
+          "Your request could not be submitted. Please try again."
       );
     } finally {
       setIsSubmitting(false);

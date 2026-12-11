@@ -31,6 +31,21 @@ const enquirySchema = new mongoose.Schema(
       maxlength: 2000,
       default: "",
     },
+    institute: {
+      type: String,
+      trim: true,
+      default: "",
+    },
+    duration: {
+      type: String,
+      trim: true,
+      default: "",
+    },
+    enquiryType: {
+      type: String,
+      enum: ["contact", "pdf", ""],
+      default: "contact",
+    },
   },
   { timestamps: true }
 );
