@@ -22,6 +22,12 @@ const enquiryRoutes = require("./routes/enquiry");
 const app = express();
 
 // =====================================
+// RENDER PROXY CONFIGURATION
+// =====================================
+
+app.set("trust proxy", 1);
+
+// =====================================
 // SECURITY MIDDLEWARE
 // =====================================
 
