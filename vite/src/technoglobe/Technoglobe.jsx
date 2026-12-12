@@ -1,3 +1,4 @@
+
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 
@@ -35,7 +36,6 @@ const API_URL = (
 
 // =====================================
 // DEFAULT TECHNOGLOBE COURSES
-// Original course information preserved
 // =====================================
 
 const defaultCourses = [
@@ -525,7 +525,6 @@ function Technoglobe() {
 
   // =====================================
   // FETCH COURSES FROM MONGODB
-  // DATABASE IS THE SOURCE OF TRUTH
   // =====================================
 
   useEffect(() => {
@@ -550,8 +549,6 @@ function Technoglobe() {
             ? data.courses
             : [];
 
-        // Only active Technoglobe courses are displayed.
-        // Static courses missing from MongoDB will NOT be added back.
         const technoglobeCourses = databaseCourses
           .filter(
             (course) =>
@@ -572,7 +569,6 @@ function Technoglobe() {
             "Unable to load updated courses. Showing existing courses."
           );
 
-          // Original courses are only a fallback if API fails.
           setCourses(defaultCourses);
         }
       } finally {
@@ -679,10 +675,12 @@ function Technoglobe() {
   };
 
   // =====================================
-  // SEND ENQUIRY TO BACKEND
+  // SEND ENQUIRY TO BACKEND + GOOGLE SHEET
   // =====================================
 
   const sendEnquiry = async (type) => {
+    const isPdfEnquiry = type === "pdf";
+
     const response = await fetch(`${API_URL}/api/enquiries`, {
       method: "POST",
       headers: {
@@ -691,18 +689,28 @@ function Technoglobe() {
       body: JSON.stringify({
         name: formData.name.trim(),
         email: formData.email.trim(),
-        mobile: formData.mobile.trim(),
+
+        // Backend expects phone, not mobile.
+        phone: formData.mobile.trim(),
+
         course: selectedCourse.title,
         courseId: selectedCourse.id,
         duration: selectedCourse.duration,
+
+        // Backend enquiry type.
         enquiryType: type,
-        institute: "TechnoGlobe",
+
+        // Used by backend to select the correct Google Sheet tab.
+        source: isPdfEnquiry ? "pdf" : "course-popup",
+
+        // Exact institute name for Google Sheets.
+        institute: "Technoglobe",
       }),
     });
 
-    const data = await response.json();
+    const data = await response.json().catch(() => ({}));
 
-    if (!response.ok || !data.success) {
+    if (!response.ok || data.success === false) {
       throw new Error(
         data.message || "Unable to submit enquiry."
       );
@@ -760,7 +768,7 @@ function Technoglobe() {
   };
 
   // =====================================
-  // SHORT COURSE CONTACT SUBMIT
+  // COURSE POPUP CONTACT SUBMIT
   // =====================================
 
   const handleContactSubmit = async (event) => {

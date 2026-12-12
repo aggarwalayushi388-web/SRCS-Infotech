@@ -335,16 +335,13 @@ export default function Hartron() {
   // CHECK COURSE TYPE
   // =====================================
 
-  const requiresPdfEnquiry = (course) => {
-    return [
-      "1 Year",
-      "4 Months",
-      "6 Months",
-      "1 year",
-      "4 months",
-      "6 months",
-    ].includes(course.duration);
-  };
+ const requiresPdfEnquiry = (course) => {
+  const duration = (course?.duration || "")
+    .trim()
+    .toLowerCase();
+
+  return ["1 year", "4 months", "6 months"].includes(duration);
+};
 
   // =====================================
   // OPEN COURSE DETAILS
@@ -453,42 +450,40 @@ export default function Hartron() {
   // SUBMIT ENQUIRY TO BACKEND
   // =====================================
 
-  const sendEnquiry = async (type) => {
-    const response = await fetch(
-      `${API_URL}/api/enquiries`,
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          name: formData.name.trim(),
-          mobile: formData.mobile.trim(),
-          email: formData.email.trim(),
+const sendEnquiry = async (type) => {
+  const isPdfEnquiry = type === "pdf";
 
-          course: selectedCourse.title,
-          courseId: selectedCourse.id,
-          duration: selectedCourse.duration,
+  const response = await fetch(`${API_URL}/api/enquiries`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      name: formData.name.trim(),
+      phone: formData.mobile.trim(),
+      email: formData.email.trim(),
 
-          // Institute identification
-          institute: "Hartron Skill Centre",
+      course: selectedCourse.title,
+      courseId: selectedCourse.id,
+      duration: selectedCourse.duration,
 
-          // contact or pdf
-          enquiryType: type,
-        }),
-      }
+      institute: "Hartron",
+
+      enquiryType: type,
+      source: isPdfEnquiry ? "pdf" : "course-popup",
+    }),
+  });
+
+  const result = await response.json().catch(() => ({}));
+
+  if (!response.ok || result.success === false) {
+    throw new Error(
+      result.message || "Unable to submit enquiry."
     );
+  }
 
-    const result = await response.json().catch(() => ({}));
-
-    if (!response.ok) {
-      throw new Error(
-        result.message || "Unable to submit enquiry."
-      );
-    }
-
-    return result;
-  };
+  return result;
+};
 
   // =====================================
   // SHORT COURSE CONTACT FORM

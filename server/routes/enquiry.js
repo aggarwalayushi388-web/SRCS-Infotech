@@ -29,8 +29,11 @@ const enquiryLimiter = rateLimit({
 // GOOGLE SHEETS INTEGRATION
 // =====================================
 
-const saveToGoogleSheet = async (enquiry) => {
-  const { GOOGLE_SCRIPT_URL, GOOGLE_SHEET_SECRET } = process.env;
+const saveToGoogleSheet = async (enquiry, source) => {
+  const {
+    GOOGLE_SCRIPT_URL,
+    GOOGLE_SHEET_SECRET,
+  } = process.env;
 
   if (!GOOGLE_SCRIPT_URL || !GOOGLE_SHEET_SECRET) {
     console.error("Google Sheets configuration is incomplete.");
@@ -46,34 +49,28 @@ const saveToGoogleSheet = async (enquiry) => {
       body: JSON.stringify({
         token: GOOGLE_SHEET_SECRET,
         id: enquiry._id.toString(),
+        source,
         name: enquiry.name,
         email: enquiry.email,
         phone: enquiry.phone,
         course: enquiry.course,
         institute: enquiry.institute || "",
-        duration: enquiry.duration || "",
-        enquiryType: enquiry.enquiryType || "contact",
-        message: enquiry.message || "",
-        createdAt: enquiry.createdAt,
+        message: source === "pdf" ? "" : enquiry.message || "",
       }),
       signal: AbortSignal.timeout(15000),
     });
 
-    const responseText = await response.text();
-
-    let result;
-
-    try {
-      result = JSON.parse(responseText);
-    } catch {
-      throw new Error("Google Sheets returned an invalid response.");
-    }
+    const result = await response.json();
 
     if (!response.ok || !result.success) {
-      throw new Error(result.message || "Google Sheets save failed.");
+      throw new Error(
+        result.message || "Google Sheets save failed."
+      );
     }
 
-    console.log("Enquiry successfully saved to Google Sheets.");
+    console.log(
+      `Enquiry saved to Google Sheets: ${result.sheet}`
+    );
 
     return true;
   } catch (error) {
@@ -84,7 +81,6 @@ const saveToGoogleSheet = async (enquiry) => {
 
 // =====================================
 // GET ENQUIRIES (ADMIN ONLY)
-// CONTACT AND PDF COLLECTIONS SEPARATE
 // =====================================
 
 router.get("/", authMiddleware, async (req, res) => {
@@ -133,7 +129,6 @@ router.get("/", authMiddleware, async (req, res) => {
       });
     }
 
-    // Select collection according to enquiry type.
     const EnquiryModel =
       enquiryType === "pdf" ? PdfEnquiry : Enquiry;
 
@@ -141,6 +136,7 @@ router.get("/", authMiddleware, async (req, res) => {
     const andConditions = [];
 
     // SEARCH FILTER
+
     if (search) {
       const escapedSearch = search.replace(
         /[.*+?^${}()|[\]\\]/g,
@@ -159,12 +155,13 @@ router.get("/", authMiddleware, async (req, res) => {
     }
 
     // COURSE FILTER
+
     if (course) {
       filter.course = course;
     }
 
     // CONTACT FILTER
-    // Include older contact records without enquiryType.
+
     if (enquiryType === "contact") {
       andConditions.push({
         $or: [
@@ -177,6 +174,7 @@ router.get("/", authMiddleware, async (req, res) => {
     }
 
     // DATE FILTER
+
     if (startDate || endDate) {
       const dateFilter = {};
 
@@ -224,10 +222,8 @@ router.get("/", authMiddleware, async (req, res) => {
       filter.$and = andConditions;
     }
 
-    // COUNT ENQUIRIES
     const total = await EnquiryModel.countDocuments(filter);
 
-    // FETCH ENQUIRIES
     const enquiries = await EnquiryModel.find(filter)
       .sort({ createdAt: -1 })
       .skip((page - 1) * limit)
@@ -269,10 +265,8 @@ router.delete("/:id", authMiddleware, async (req, res) => {
       });
     }
 
-    // First check PDF collection.
     let deletedEnquiry = await PdfEnquiry.findByIdAndDelete(id);
 
-    // If not found, check contact collection.
     if (!deletedEnquiry) {
       deletedEnquiry = await Enquiry.findByIdAndDelete(id);
     }
@@ -315,6 +309,7 @@ router.post("/", enquiryLimiter, async (req, res) => {
       institute,
       duration,
       enquiryType,
+      source,
     } = req.body || {};
 
     const cleanName =
@@ -349,7 +344,22 @@ router.post("/", enquiryLimiter, async (req, res) => {
         ? enquiryType.trim().toLowerCase()
         : "contact";
 
-    // NAME VALIDATION
+    const cleanSource =
+      typeof source === "string"
+        ? source.trim().toLowerCase()
+        : "";
+
+    // DETERMINE GOOGLE SHEETS SOURCE
+
+    const sheetSource =
+      cleanEnquiryType === "pdf" || cleanSource === "pdf"
+        ? "pdf"
+        : cleanSource === "course-popup"
+          ? "course-popup"
+          : "contact";
+
+    // VALIDATION
+
     if (cleanName.length < 2 || cleanName.length > 80) {
       return res.status(400).json({
         success: false,
@@ -357,7 +367,6 @@ router.post("/", enquiryLimiter, async (req, res) => {
       });
     }
 
-    // EMAIL VALIDATION
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
       return res.status(400).json({
         success: false,
@@ -365,7 +374,6 @@ router.post("/", enquiryLimiter, async (req, res) => {
       });
     }
 
-    // PHONE VALIDATION
     if (!/^[0-9+\-\s()]{7,20}$/.test(cleanPhone)) {
       return res.status(400).json({
         success: false,
@@ -373,7 +381,6 @@ router.post("/", enquiryLimiter, async (req, res) => {
       });
     }
 
-    // COURSE VALIDATION
     if (cleanCourse.length < 2 || cleanCourse.length > 120) {
       return res.status(400).json({
         success: false,
@@ -381,7 +388,6 @@ router.post("/", enquiryLimiter, async (req, res) => {
       });
     }
 
-    // OPTIONAL FIELD VALIDATION
     if (
       cleanInstitute.length > 100 ||
       cleanDuration.length > 50
@@ -392,7 +398,6 @@ router.post("/", enquiryLimiter, async (req, res) => {
       });
     }
 
-    // ENQUIRY TYPE VALIDATION
     if (!["contact", "pdf"].includes(cleanEnquiryType)) {
       return res.status(400).json({
         success: false,
@@ -400,7 +405,6 @@ router.post("/", enquiryLimiter, async (req, res) => {
       });
     }
 
-    // MESSAGE VALIDATION
     if (cleanMessage.length > 2000) {
       return res.status(400).json({
         success: false,
@@ -408,7 +412,8 @@ router.post("/", enquiryLimiter, async (req, res) => {
       });
     }
 
-    // SAVE TO THE CORRECT COLLECTION
+    // SAVE TO MONGODB
+
     const EnquiryModel =
       cleanEnquiryType === "pdf" ? PdfEnquiry : Enquiry;
 
@@ -423,10 +428,15 @@ router.post("/", enquiryLimiter, async (req, res) => {
       enquiryType: cleanEnquiryType,
     });
 
-    // GOOGLE SHEETS
-    const sheetSaved = await saveToGoogleSheet(enquiry);
+    // SAVE TO GOOGLE SHEETS
+
+    const sheetSaved = await saveToGoogleSheet(
+      enquiry,
+      sheetSource
+    );
 
     // EMAIL CONFIGURATION
+
     const {
       SMTP_HOST,
       SMTP_PORT,
@@ -474,7 +484,7 @@ Phone: ${cleanPhone}
 Institute: ${cleanInstitute || "Not specified"}
 Course: ${cleanCourse}
 Duration: ${cleanDuration || "Not specified"}
-Enquiry Type: ${cleanEnquiryType}
+Enquiry Type: ${sheetSource}
 Message: ${cleanMessage || "No message provided"}
           `,
         });
@@ -483,11 +493,16 @@ Message: ${cleanMessage || "No message provided"}
 
         console.log("Enquiry notification email sent.");
       } catch (emailError) {
-        console.error("Email sending error:", emailError.message);
+        console.error(
+          "Email sending error:",
+          emailError.message
+        );
       }
     } else {
       console.error("Email configuration is incomplete.");
     }
+
+    // RESPONSE
 
     return res.status(201).json({
       success: true,
@@ -495,8 +510,10 @@ Message: ${cleanMessage || "No message provided"}
       emailSent,
       sheetSaved,
       enquiryType: cleanEnquiryType,
+      source: sheetSource,
       message: "Your enquiry has been submitted successfully!",
     });
+
   } catch (error) {
     console.error("Enquiry error:", error.message);
 

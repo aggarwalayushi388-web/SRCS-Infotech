@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 
@@ -520,7 +519,13 @@ function SRCS() {
           courseId: selectedCourse.id,
           duration: selectedCourse.duration,
           enquiryType: type,
-          institute: "SRCS Infotech",
+
+          // Used internally by backend to select the sheet tab.
+          // This is NOT a Google Sheet column.
+          source: type === "pdf" ? "pdf" : "course-popup",
+
+          // This value appears in the Institute column.
+          institute: "SRCS",
         }),
       }
     );
