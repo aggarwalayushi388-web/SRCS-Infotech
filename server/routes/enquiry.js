@@ -62,7 +62,19 @@ const saveToGoogleSheet = async (enquiry, source) => {
 
     const result = await response.json();
 
+    // =====================================
+    // GOOGLE SHEETS DIAGNOSTICS
+    // =====================================
+
     if (!response.ok || !result.success) {
+      console.error(
+        "Google Sheets response:",
+        JSON.stringify({
+          message: result.message,
+          diagnostics: result.diagnostics || null,
+        })
+      );
+
       throw new Error(
         result.message || "Google Sheets save failed."
       );
@@ -73,6 +85,7 @@ const saveToGoogleSheet = async (enquiry, source) => {
     );
 
     return true;
+
   } catch (error) {
     console.error("Google Sheets error:", error.message);
     return false;
@@ -240,6 +253,7 @@ router.get("/", authMiddleware, async (req, res) => {
         totalPages: Math.ceil(total / limit),
       },
     });
+
   } catch (error) {
     console.error("Get enquiries error:", error.message);
 
@@ -283,6 +297,7 @@ router.delete("/:id", authMiddleware, async (req, res) => {
       message: "Enquiry deleted successfully.",
       deletedId: deletedEnquiry._id,
     });
+
   } catch (error) {
     console.error("Delete enquiry error:", error.message);
 
@@ -358,7 +373,9 @@ router.post("/", enquiryLimiter, async (req, res) => {
           ? "course-popup"
           : "contact";
 
+    // =====================================
     // VALIDATION
+    // =====================================
 
     if (cleanName.length < 2 || cleanName.length > 80) {
       return res.status(400).json({
@@ -412,7 +429,9 @@ router.post("/", enquiryLimiter, async (req, res) => {
       });
     }
 
+    // =====================================
     // SAVE TO MONGODB
+    // =====================================
 
     const EnquiryModel =
       cleanEnquiryType === "pdf" ? PdfEnquiry : Enquiry;
@@ -428,14 +447,18 @@ router.post("/", enquiryLimiter, async (req, res) => {
       enquiryType: cleanEnquiryType,
     });
 
+    // =====================================
     // SAVE TO GOOGLE SHEETS
+    // =====================================
 
     const sheetSaved = await saveToGoogleSheet(
       enquiry,
       sheetSource
     );
 
+    // =====================================
     // EMAIL CONFIGURATION
+    // =====================================
 
     const {
       SMTP_HOST,
@@ -492,17 +515,21 @@ Message: ${cleanMessage || "No message provided"}
         emailSent = true;
 
         console.log("Enquiry notification email sent.");
+
       } catch (emailError) {
         console.error(
           "Email sending error:",
           emailError.message
         );
       }
+
     } else {
       console.error("Email configuration is incomplete.");
     }
 
+    // =====================================
     // RESPONSE
+    // =====================================
 
     return res.status(201).json({
       success: true,
